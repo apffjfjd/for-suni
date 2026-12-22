@@ -40,7 +40,7 @@
 
 | 이름 | 필수 | 값 |
 |---|---:|---|
-| `DRIVE_FOLDER` | 예 | 드라이브 폴더 공유 링크 또는 폴더 ID |
+| `FOR_SUNI_DRIVE_FOLDER` | 예 | 드라이브 폴더 공유 링크 또는 폴더 ID |
 | `GALLERY_TITLE` | 아니요 | 사이트 제목 (기본 `우리의 장면들`) |
 | `GALLERY_INTRO` | 아니요 | 첫 화면 소개 문구 |
 | `OPENAI_MODEL` | 아니요 | 비전 모델 (기본 `gpt-6.3-astra`) |
@@ -55,7 +55,7 @@ Node.js 22 이상이 필요하며 외부 npm 패키지는 없습니다.
 
 ```bash
 npm test
-DRIVE_API_KEY=... DRIVE_FOLDER='https://drive.google.com/drive/folders/...' npm run build
+DRIVE_API_KEY=... FOR_SUNI_DRIVE_FOLDER='https://drive.google.com/drive/folders/...' npm run build
 npm run preview
 ```
 
