@@ -57,6 +57,29 @@ h1 {
 
 .gallery { padding: 0 max(1.25rem, 5vw) 8rem; }
 
+.empty-state {
+  max-width: 44rem;
+  margin: -5vh auto 8vh;
+  padding: clamp(3rem, 8vw, 6rem) 2rem;
+  text-align: center;
+  background: rgba(255, 253, 248, .72);
+  border: 1px solid rgba(154, 95, 69, .16);
+  border-radius: 1.2rem;
+  box-shadow: 0 1.5rem 5rem rgba(50, 40, 28, .07);
+}
+
+.empty-mark {
+  margin: 0;
+  color: var(--accent);
+  font-family: serif;
+  font-size: 3rem;
+  line-height: 1;
+}
+
+.empty-state h2 { margin: 1.25rem 0 .75rem; }
+
+.empty-state p:last-child { margin: 0; color: var(--muted); line-height: 1.8; }
+
 .photo-card {
   max-width: 76rem;
   margin: 0 auto 16vh;

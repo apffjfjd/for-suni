@@ -25,7 +25,6 @@ await fs.rm(dist, { recursive: true, force: true });
 await fs.mkdir(assets, { recursive: true });
 const cache = await readJson(cacheFile, { entries: {} });
 const files = await listImages({ apiKey: config.driveApiKey, folder: config.folder });
-if (!files.length) throw new Error('No images were found in the configured Drive folder');
 
 console.log(`Found ${files.length} image(s) in Google Drive.`);
 if (!config.openaiApiKey) {

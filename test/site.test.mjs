@@ -8,3 +8,9 @@ test('escapes HTML and embedded JSON', () => {
   assert.doesNotMatch(html, /<script>alert/);
   assert.equal(safeJsonForHtml({ value: '<x>' }), '{"value":"\\u003cx>"}');
 });
+
+test('renders an empty-folder message without failing', () => {
+  const html = renderHtml({ title: '사진첩', intro: '소개', gallery: [] });
+  assert.match(html, /아직 등록된 사진이 없습니다/);
+  assert.match(html, /0개의 장면/);
+});
