@@ -42,6 +42,7 @@ jobs:
           DRIVE_API_KEY: ${{ secrets.DRIVE_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           FOR_SUNI_DRIVE_FOLDER: ${{ vars.FOR_SUNI_DRIVE_FOLDER }}
+          DRIVE_BROWSER_API_KEY: ${{ vars.DRIVE_BROWSER_API_KEY }}
           GALLERY_TITLE: ${{ vars.GALLERY_TITLE }}
           GALLERY_INTRO: ${{ vars.GALLERY_INTRO }}
           OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}

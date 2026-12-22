@@ -14,3 +14,14 @@ test('renders an empty-folder message without failing', () => {
   assert.match(html, /아직 등록된 사진이 없습니다/);
   assert.match(html, /0개의 장면/);
 });
+
+test('embeds optional live Drive configuration', () => {
+  const html = renderHtml({
+    title: '사진첩',
+    intro: '소개',
+    gallery: [],
+    liveConfig: { apiKey: 'browser-key', folder: { id: 'folder-id' }, pollMs: 15000 },
+  });
+  assert.match(html, /drive-live-config/);
+  assert.match(html, /browser-key/);
+});

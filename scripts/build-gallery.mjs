@@ -12,6 +12,7 @@ const cacheFile = path.join(root, '.cache', 'captions.json');
 
 const config = {
   driveApiKey: required('DRIVE_API_KEY'),
+  browserDriveApiKey: process.env.DRIVE_BROWSER_API_KEY?.trim() || '',
   openaiApiKey: process.env.OPENAI_API_KEY?.trim() || '',
   folder: parseFolderInput(required('FOR_SUNI_DRIVE_FOLDER')),
   model: process.env.OPENAI_MODEL || 'gpt-6.3-astra',
@@ -59,13 +60,16 @@ for (let index = 0; index < files.length; index += 1) {
   const extension = extensionFor(image.contentType);
   const assetName = `${String(index + 1).padStart(3, '0')}-${file.id.slice(0, 10)}.${extension}`;
   await fs.writeFile(path.join(assets, assetName), image.bytes);
-  gallery.push({ ...caption, src: `./assets/${assetName}` });
+  gallery.push({ id: file.id, name: file.name, version: file.modifiedTime, ...caption, src: `./assets/${assetName}` });
 }
 
+const liveConfig = config.browserDriveApiKey
+  ? { apiKey: config.browserDriveApiKey, folder: config.folder, pollMs: 15000 }
+  : null;
 await Promise.all([
   fs.copyFile(path.join(root, 'site', 'app.js'), path.join(dist, 'app.js')),
   fs.copyFile(path.join(root, 'site', 'style.css'), path.join(dist, 'style.css')),
-  fs.writeFile(path.join(dist, 'index.html'), renderHtml({ title: config.title, intro: config.intro, gallery })),
+  fs.writeFile(path.join(dist, 'index.html'), renderHtml({ title: config.title, intro: config.intro, gallery, liveConfig })),
   fs.writeFile(path.join(dist, '.nojekyll'), ''),
 ]);
 console.log(`Built dist/ with ${gallery.length} photo(s).`);
