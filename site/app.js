@@ -1,9 +1,12 @@
-const initialGallery = JSON.parse(document.getElementById('gallery-data').textContent);
+const initialAlbums = JSON.parse(document.getElementById('gallery-data').textContent);
 const liveConfig = JSON.parse(document.getElementById('drive-live-config').textContent);
 const root = document.getElementById('gallery');
+const tabs = document.getElementById('albumTabs');
 const count = document.querySelector('.count');
-const generatedById = new Map(initialGallery.map((photo) => [photo.id, photo]));
-let currentSignature = '';
+const refreshButton = document.getElementById('refreshDrive');
+const generatedById = new Map(initialAlbums.flatMap((album) => album.photos).map((photo) => [photo.id, photo]));
+let albums = initialAlbums;
+let selectedAlbumId = localStorage.getItem('selectedAlbumId') || initialAlbums[0]?.id || '';
 
 function captionFromFilename(filename) {
   const base = String(filename || '')
@@ -16,7 +19,7 @@ function captionFromFilename(filename) {
   return { title, description: `${title}에 담긴 소중한 순간입니다.`, alt: `${title} 사진` };
 }
 
-function emptyState() {
+function emptyState(message = '구글 드라이브 폴더에 사진을 추가하면 이곳에 이야기가 펼쳐집니다.') {
   const section = document.createElement('section');
   section.className = 'empty-state';
   section.setAttribute('role', 'status');
@@ -26,24 +29,46 @@ function emptyState() {
   mark.textContent = '○';
   const heading = document.createElement('h2');
   heading.textContent = '아직 등록된 사진이 없습니다';
-  const message = document.createElement('p');
-  message.textContent = '구글 드라이브 폴더에 사진을 추가하면 이곳에 이야기가 펼쳐집니다.';
-  section.append(mark, heading, message);
+  const description = document.createElement('p');
+  description.textContent = message;
+  section.append(mark, heading, description);
   return section;
 }
 
-function render(gallery) {
-  const signature = gallery.map((photo) => `${photo.id}:${photo.version}`).join('|');
-  if (signature === currentSignature) return;
-  currentSignature = signature;
+function renderAlbums() {
+  const total = albums.reduce((sum, album) => sum + album.photos.length, 0);
+  count.textContent = `${total}개의 장면 · ${albums.length}개의 앨범`;
+  if (!albums.some((album) => album.id === selectedAlbumId)) selectedAlbumId = albums[0]?.id || '';
+
+  tabs.replaceChildren();
+  tabs.hidden = albums.length < 2;
+  albums.forEach((album) => {
+    const button = document.createElement('button');
+    const selected = album.id === selectedAlbumId;
+    button.type = 'button';
+    button.className = 'album-tab';
+    button.setAttribute('role', 'tab');
+    button.setAttribute('aria-selected', String(selected));
+    button.textContent = `${album.name} ${album.photos.length}`;
+    button.addEventListener('click', () => {
+      selectedAlbumId = album.id;
+      localStorage.setItem('selectedAlbumId', selectedAlbumId);
+      renderAlbums();
+    });
+    tabs.append(button);
+  });
+
+  const selected = albums.find((album) => album.id === selectedAlbumId);
+  renderPhotos(selected?.photos || [], selected ? `${selected.name} 폴더에 사진을 추가해 주세요.` : undefined);
+}
+
+function renderPhotos(photos, emptyMessage) {
   root.replaceChildren();
-  count.textContent = `${gallery.length}개의 장면`;
-  if (!gallery.length) {
-    root.append(emptyState());
+  if (!photos.length) {
+    root.append(emptyState(emptyMessage));
     return;
   }
-
-  gallery.forEach((photo, index) => {
+  photos.forEach((photo, index) => {
     const article = document.createElement('article');
     article.className = 'photo-card';
     const figure = document.createElement('figure');
@@ -76,15 +101,12 @@ function render(gallery) {
 function toLivePhoto(file) {
   const generated = generatedById.get(file.id);
   if (generated?.version === file.modifiedTime) return generated;
-  const caption = captionFromFilename(file.name);
-  const thumbnail = file.thumbnailLink
-    ? file.thumbnailLink.replace(/=s\d+(-c)?$/, '') + '=s1920'
-    : null;
+  const thumbnail = file.thumbnailLink ? file.thumbnailLink.replace(/=s\d+(-c)?$/, '') + '=s1920' : null;
   return {
     id: file.id,
     name: file.name,
     version: file.modifiedTime,
-    ...caption,
+    ...captionFromFilename(file.name),
     src: `https://lh3.googleusercontent.com/d/${encodeURIComponent(file.id)}=s1920`,
     fallbacks: [
       thumbnail,
@@ -93,32 +115,56 @@ function toLivePhoto(file) {
   };
 }
 
-async function refreshFromDrive() {
+async function fetchChildren(folder) {
   const params = new URLSearchParams({
-    q: `'${liveConfig.folder.id}' in parents and trashed = false and mimeType contains 'image/'`,
-    fields: 'files(id,name,mimeType,modifiedTime,thumbnailLink)',
+    q: `'${folder.id}' in parents and trashed = false`,
+    fields: 'files(id,name,mimeType,modifiedTime,resourceKey,thumbnailLink)',
     pageSize: '1000',
     key: liveConfig.apiKey,
   });
-  const headers = liveConfig.folder.resourceKey
-    ? { 'X-Goog-Drive-Resource-Keys': `${liveConfig.folder.id}/${liveConfig.folder.resourceKey}` }
+  const headers = folder.resourceKey
+    ? { 'X-Goog-Drive-Resource-Keys': `${folder.id}/${folder.resourceKey}` }
     : {};
-  try {
-    const response = await fetch(`https://www.googleapis.com/drive/v3/files?${params}`, { cache: 'no-store', headers });
-    if (!response.ok) throw new Error(`Drive API ${response.status}`);
-    const body = await response.json();
-    const photos = (body.files || [])
-      .filter((file) => !file.name.startsWith('.'))
-      .sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true, sensitivity: 'base' }) || a.id.localeCompare(b.id))
-      .map(toLivePhoto);
-    render(photos);
-  } catch (error) {
-    console.warn('실시간 Drive 동기화 실패:', error);
-  }
+  const response = await fetch(`https://www.googleapis.com/drive/v3/files?${params}`, { cache: 'no-store', headers });
+  if (!response.ok) throw new Error(`Drive API ${response.status}`);
+  const body = await response.json();
+  return (body.files || []).filter((file) => !file.name.startsWith('.'));
 }
 
-render(initialGallery);
+const byName = (a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true, sensitivity: 'base' }) || a.id.localeCompare(b.id);
+
+async function refreshFromDrive() {
+  refreshButton.disabled = true;
+  refreshButton.textContent = '불러오는 중…';
+  try {
+    const rootFiles = await fetchChildren(liveConfig.folder);
+    const folders = rootFiles.filter((file) => file.mimeType === 'application/vnd.google-apps.folder').sort(byName);
+    const rootPhotos = rootFiles.filter((file) => file.mimeType.startsWith('image/')).sort(byName).map(toLivePhoto);
+    const childAlbums = await Promise.all(folders.map(async (folder) => ({
+      id: folder.id,
+      name: folder.name,
+      photos: (await fetchChildren({ id: folder.id, resourceKey: folder.resourceKey || '' }))
+        .filter((file) => file.mimeType.startsWith('image/'))
+        .sort(byName)
+        .map(toLivePhoto),
+    })));
+    albums = [
+      ...(rootPhotos.length || !childAlbums.length ? [{ id: liveConfig.folder.id, name: '기본 사진', photos: rootPhotos }] : []),
+      ...childAlbums,
+    ];
+    renderAlbums();
+  } catch (error) {
+    console.warn('Drive 사진 새로고침 실패:', error);
+    refreshButton.textContent = '새로고침 실패 · 다시 시도';
+    return;
+  } finally {
+    refreshButton.disabled = false;
+  }
+  refreshButton.textContent = '사진 새로고침';
+}
+
+renderAlbums();
 if (liveConfig) {
+  refreshButton.addEventListener('click', refreshFromDrive);
   refreshFromDrive();
-  setInterval(refreshFromDrive, Math.max(5000, liveConfig.pollMs || 15000));
 }

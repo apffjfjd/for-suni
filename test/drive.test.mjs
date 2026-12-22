@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { downloadImage, parseFolderInput, sortDriveFiles } from '../lib/drive.mjs';
+import { downloadImage, listFolders, parseFolderInput, sortDriveFiles } from '../lib/drive.mjs';
 
 test('parses a Drive folder id and shared URL with resource key', () => {
   assert.deepEqual(parseFolderInput('1234567890_abc'), { id: '1234567890_abc', resourceKey: '' });
@@ -18,6 +18,20 @@ test('sorts names naturally', () => {
     { id: 'c', name: '1.jpg' },
   ]);
   assert.deepEqual(result.map((file) => file.name), ['1.jpg', '2.jpg', '10.jpg']);
+});
+
+test('queries immediate child folders for album tabs', async () => {
+  let requestedUrl = '';
+  const folders = await listFolders({
+    apiKey: 'key',
+    folder: { id: 'folder12345', resourceKey: '' },
+    fetchImpl: async (url) => {
+      requestedUrl = url;
+      return Response.json({ files: [{ id: 'child12345', name: '여행', mimeType: 'application/vnd.google-apps.folder' }] });
+    },
+  });
+  assert.equal(folders[0].name, '여행');
+  assert.match(new URL(requestedUrl).searchParams.get('q'), /mimeType = 'application\/vnd.google-apps.folder'/);
 });
 
 test('falls back from the resized image to Drive media', async () => {

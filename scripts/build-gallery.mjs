@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CAPTION_PROMPT_VERSION, captionFromFilename, captionImage } from '../lib/caption.mjs';
-import { downloadImage, listImages, parseFolderInput } from '../lib/drive.mjs';
+import { downloadImage, listFolders, listImages, parseFolderInput } from '../lib/drive.mjs';
 import { renderHtml } from '../lib/site.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -25,54 +25,77 @@ if (!config.folder) throw new Error('FOR_SUNI_DRIVE_FOLDER must be a Google Driv
 await fs.rm(dist, { recursive: true, force: true });
 await fs.mkdir(assets, { recursive: true });
 const cache = await readJson(cacheFile, { entries: {} });
-const files = await listImages({ apiKey: config.driveApiKey, folder: config.folder });
+const [rootFiles, folders] = await Promise.all([
+  listImages({ apiKey: config.driveApiKey, folder: config.folder }),
+  listFolders({ apiKey: config.driveApiKey, folder: config.folder }),
+]);
+const sources = [
+  ...(rootFiles.length || !folders.length ? [{ id: config.folder.id, name: '기본 사진', folder: config.folder, files: rootFiles }] : []),
+  ...(await Promise.all(folders.map(async (folder) => ({
+    id: folder.id,
+    name: folder.name,
+    folder: { id: folder.id, resourceKey: folder.resourceKey || '' },
+    files: await listImages({
+      apiKey: config.driveApiKey,
+      folder: { id: folder.id, resourceKey: folder.resourceKey || '' },
+    }),
+  })))),
+];
+const fileCount = sources.reduce((sum, source) => sum + source.files.length, 0);
 
-console.log(`Found ${files.length} image(s) in Google Drive.`);
+console.log(`Found ${fileCount} image(s) in ${sources.length} album(s).`);
 if (!config.openaiApiKey) {
   console.log('OPENAI_API_KEY is not set. Using filename-based captions for uncached images.');
 }
-const gallery = [];
-for (let index = 0; index < files.length; index += 1) {
-  const file = files[index];
-  const image = await downloadImage({ apiKey: config.driveApiKey, folder: config.folder, file });
-  assertSupportedImage(image.contentType, file.name);
+const albums = [];
+let assetIndex = 0;
+for (const source of sources) {
+  const photos = [];
+  for (let index = 0; index < source.files.length; index += 1) {
+    const file = source.files[index];
+    const image = await downloadImage({ apiKey: config.driveApiKey, folder: source.folder, file });
+    assertSupportedImage(image.contentType, file.name);
 
-  const fingerprint = [file.id, file.modifiedTime, config.model, CAPTION_PROMPT_VERSION].join(':');
-  let caption = cache.entries[fingerprint];
-  if (caption) {
-    console.log(`[${index + 1}/${files.length}] Reusing caption: ${file.name}`);
-  } else if (config.openaiApiKey) {
-    console.log(`[${index + 1}/${files.length}] Creating caption: ${file.name}`);
-    caption = await withRetries(() => captionImage({
-      apiKey: config.openaiApiKey,
-      model: config.model,
-      bytes: image.bytes,
-      contentType: image.contentType,
-      filename: file.name,
-    }));
-    cache.entries[fingerprint] = caption;
-    await writeJson(cacheFile, cache);
-  } else {
-    console.log(`[${index + 1}/${files.length}] Using filename caption: ${file.name}`);
-    caption = captionFromFilename(file.name);
+    const fingerprint = [file.id, file.modifiedTime, config.model, CAPTION_PROMPT_VERSION].join(':');
+    let caption = cache.entries[fingerprint];
+    if (caption) {
+      console.log(`[${++assetIndex}/${fileCount}] Reusing caption: ${source.name}/${file.name}`);
+    } else if (config.openaiApiKey) {
+      assetIndex += 1;
+      console.log(`[${assetIndex}/${fileCount}] Creating caption: ${source.name}/${file.name}`);
+      caption = await withRetries(() => captionImage({
+        apiKey: config.openaiApiKey,
+        model: config.model,
+        bytes: image.bytes,
+        contentType: image.contentType,
+        filename: file.name,
+      }));
+      cache.entries[fingerprint] = caption;
+      await writeJson(cacheFile, cache);
+    } else {
+      assetIndex += 1;
+      console.log(`[${assetIndex}/${fileCount}] Using filename caption: ${source.name}/${file.name}`);
+      caption = captionFromFilename(file.name);
+    }
+
+    const extension = extensionFor(image.contentType);
+    const assetName = `${String(assetIndex).padStart(3, '0')}-${file.id.slice(0, 10)}.${extension}`;
+    await fs.writeFile(path.join(assets, assetName), image.bytes);
+    photos.push({ id: file.id, name: file.name, version: file.modifiedTime, ...caption, src: `./assets/${assetName}` });
   }
-
-  const extension = extensionFor(image.contentType);
-  const assetName = `${String(index + 1).padStart(3, '0')}-${file.id.slice(0, 10)}.${extension}`;
-  await fs.writeFile(path.join(assets, assetName), image.bytes);
-  gallery.push({ id: file.id, name: file.name, version: file.modifiedTime, ...caption, src: `./assets/${assetName}` });
+  albums.push({ id: source.id, name: source.name, photos });
 }
 
 const liveConfig = config.browserDriveApiKey
-  ? { apiKey: config.browserDriveApiKey, folder: config.folder, pollMs: 15000 }
+  ? { apiKey: config.browserDriveApiKey, folder: config.folder }
   : null;
 await Promise.all([
   fs.copyFile(path.join(root, 'site', 'app.js'), path.join(dist, 'app.js')),
   fs.copyFile(path.join(root, 'site', 'style.css'), path.join(dist, 'style.css')),
-  fs.writeFile(path.join(dist, 'index.html'), renderHtml({ title: config.title, intro: config.intro, gallery, liveConfig })),
+  fs.writeFile(path.join(dist, 'index.html'), renderHtml({ title: config.title, intro: config.intro, albums, liveConfig })),
   fs.writeFile(path.join(dist, '.nojekyll'), ''),
 ]);
-console.log(`Built dist/ with ${gallery.length} photo(s).`);
+console.log(`Built dist/ with ${fileCount} photo(s) in ${albums.length} album(s).`);
 
 function required(name) {
   const value = process.env[name]?.trim();
