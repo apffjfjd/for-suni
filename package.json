@@ -1,0 +1,14 @@
+{
+  "name": "drive-photo-story",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build-gallery.mjs",
+    "preview": "node scripts/preview.mjs",
+    "test": "node --test"
+  }
+}

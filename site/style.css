@@ -1,0 +1,121 @@
+:root {
+  color-scheme: light;
+  --ink: #25231f;
+  --muted: #726d63;
+  --paper: #f4f0e8;
+  --card: #fffdf8;
+  --accent: #9a5f45;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 12% 2%, rgba(202, 170, 137, .25), transparent 28rem),
+    var(--paper);
+  font-family: SUIT, system-ui, sans-serif;
+}
+
+.hero {
+  min-height: 72vh;
+  display: grid;
+  place-content: center;
+  padding: 5rem max(1.5rem, 7vw);
+  text-align: center;
+}
+
+.eyebrow, .count, .number {
+  color: var(--accent);
+  font-size: .76rem;
+  letter-spacing: .23em;
+  font-weight: 600;
+}
+
+h1, h2 { font-family: "Gowun Batang", serif; }
+
+h1 {
+  max-width: 12ch;
+  margin: 1rem auto 1.5rem;
+  font-size: clamp(3.2rem, 10vw, 7.5rem);
+  font-weight: 400;
+  line-height: .98;
+  word-break: keep-all;
+}
+
+.intro {
+  max-width: 42rem;
+  margin: 0 auto 2rem;
+  color: var(--muted);
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  line-height: 1.8;
+  word-break: keep-all;
+}
+
+.gallery { padding: 0 max(1.25rem, 5vw) 8rem; }
+
+.photo-card {
+  max-width: 76rem;
+  margin: 0 auto 16vh;
+  opacity: 0;
+  transform: translateY(2rem);
+  transition: opacity .8s ease, transform .8s ease;
+}
+
+.photo-card.visible { opacity: 1; transform: none; }
+
+figure {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(16rem, .8fr);
+  margin: 0;
+  overflow: hidden;
+  background: var(--card);
+  border-radius: 1.2rem;
+  box-shadow: 0 1.5rem 5rem rgba(50, 40, 28, .11);
+}
+
+img {
+  width: 100%;
+  height: min(72vh, 48rem);
+  display: block;
+  object-fit: contain;
+  background: #e9e3da;
+}
+
+figcaption {
+  align-self: center;
+  padding: clamp(2rem, 5vw, 4.5rem);
+}
+
+h2 {
+  margin: 1.1rem 0;
+  font-size: clamp(1.9rem, 3vw, 3.1rem);
+  font-weight: 400;
+  line-height: 1.2;
+  word-break: keep-all;
+}
+
+figcaption p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.8;
+  word-break: keep-all;
+}
+
+footer { padding: 3rem 1rem; color: var(--muted); text-align: center; font-size: .85rem; }
+
+@media (max-width: 760px) {
+  .hero { min-height: 62vh; }
+  .gallery { padding-inline: 1rem; }
+  figure { grid-template-columns: 1fr; }
+  img { height: auto; max-height: 70vh; }
+  figcaption { padding: 2rem; }
+  .photo-card { margin-bottom: 10vh; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; transition: none !important; }
+}

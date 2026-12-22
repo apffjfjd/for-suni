@@ -1,0 +1,71 @@
+# Google Drive Photo Story
+
+구글 드라이브의 공개 폴더에 사진을 넣으면 사진별 한국어 제목·설명을 생성하고, 사진과 설명을 함께 보여 주는 정적 갤러리를 GitHub Pages에 배포합니다.
+
+## 동작 방식
+
+1. GitHub Actions가 15분마다(또는 수동으로) 지정한 드라이브 폴더를 조회합니다.
+2. 새 사진과 수정된 사진을 OpenAI 비전 모델로 분석합니다.
+3. 긴 변 1920px로 리사이즈한 사진과 제목·설명·대체 텍스트가 포함된 정적 사이트를 `dist/`에 만듭니다.
+4. GitHub Pages에 배포합니다. 같은 사진의 설명은 Actions 캐시에서 재사용합니다.
+
+> GitHub Pages는 공개 웹사이트입니다. 배포된 사진은 드라이브 공유를 나중에 해제해도 Pages에 남아 있으므로 공개해도 되는 사진만 사용하세요.
+> 설명 생성을 위해 사진 데이터가 OpenAI API로 전송됩니다. 업로드 전에 사진 제공자의 동의와 조직의 개인정보 처리 기준을 확인하세요.
+
+## 1. Google Drive 준비
+
+1. 사진 폴더를 만들고 **링크가 있는 모든 사용자 — 뷰어**로 공유합니다.
+2. [Google Cloud Console](https://console.cloud.google.com/)에서 Google Drive API를 사용 설정합니다.
+3. API 키를 만듭니다. API 제한은 **Google Drive API만** 허용하세요. GitHub-hosted runner의 IP가 고정되지 않으므로 IP 제한은 사용할 수 없습니다.
+4. 폴더 공유 링크를 복사합니다. `resourcekey`가 포함된 링크도 지원합니다.
+
+지원 형식은 JPEG, PNG, WebP, 비애니메이션 GIF입니다. 표시 순서는 파일명의 자연 정렬 순서입니다(`2.jpg`가 `10.jpg`보다 먼저).
+
+## 2. GitHub 저장소 설정
+
+이 프로젝트를 GitHub 저장소의 `main` 브랜치에 올리고, 아래 값을 등록합니다.
+
+### Actions secrets
+
+`Settings → Secrets and variables → Actions → Secrets`
+
+| 이름 | 값 |
+|---|---|
+| `DRIVE_API_KEY` | Google Drive API 키 |
+| `OPENAI_API_KEY` | OpenAI API 키 |
+
+### Actions variables
+
+`Settings → Secrets and variables → Actions → Variables`
+
+| 이름 | 필수 | 값 |
+|---|---:|---|
+| `DRIVE_FOLDER` | 예 | 드라이브 폴더 공유 링크 또는 폴더 ID |
+| `GALLERY_TITLE` | 아니요 | 사이트 제목 (기본 `우리의 장면들`) |
+| `GALLERY_INTRO` | 아니요 | 첫 화면 소개 문구 |
+| `OPENAI_MODEL` | 아니요 | 비전 모델 (기본 `gpt-6.3-astra`) |
+
+`Settings → Pages → Build and deployment → Source`를 **GitHub Actions**로 지정합니다. 그다음 Actions 탭의 **Drive photos to GitHub Pages**를 한 번 수동 실행합니다.
+
+예약 실행은 정확히 15분마다 시작된다고 보장되지는 않습니다. 사진 추가 직후 반영하려면 워크플로를 수동 실행하세요.
+
+## 3. 로컬 실행
+
+Node.js 22 이상이 필요하며 외부 npm 패키지는 없습니다.
+
+```bash
+npm test
+DRIVE_API_KEY=... OPENAI_API_KEY=... DRIVE_FOLDER='https://drive.google.com/drive/folders/...' npm run build
+npm run preview
+```
+
+미리보기 주소는 `http://127.0.0.1:3000`입니다. 로컬 빌드는 실제 API를 호출하고, 새 사진마다 모델 사용 비용이 발생합니다.
+
+## 보안과 운영 참고
+
+- 두 API 키는 정적 사이트에 포함되지 않고 Actions 실행 중에만 사용됩니다.
+- 프롬프트는 사진에서 보이는 사실만 쓰고 인물의 신원·관계·정확한 장소를 추측하지 않도록 제한합니다.
+- 사진이 수정되면 Drive의 `modifiedTime`이 달라져 설명을 다시 생성합니다.
+- 사진 다운로드는 1920px 리사이즈 이미지, Drive 썸네일, 원본 순서로 폴백합니다.
+- 설명 생성이 실패하면 불완전한 사이트를 배포하지 않고 작업을 실패시킵니다. 일시 오류는 세 번 재시도합니다.
+- 드라이브 사진을 지우면 다음 빌드에서 Pages 결과물에서도 사라집니다.
