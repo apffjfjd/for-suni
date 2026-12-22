@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CAPTION_PROMPT_VERSION, captionImage } from '../lib/caption.mjs';
+import { CAPTION_PROMPT_VERSION, captionFromFilename, captionImage } from '../lib/caption.mjs';
 import { downloadImage, listImages, parseFolderInput } from '../lib/drive.mjs';
 import { renderHtml } from '../lib/site.mjs';
 
@@ -12,7 +12,7 @@ const cacheFile = path.join(root, '.cache', 'captions.json');
 
 const config = {
   driveApiKey: required('DRIVE_API_KEY'),
-  openaiApiKey: required('OPENAI_API_KEY'),
+  openaiApiKey: process.env.OPENAI_API_KEY?.trim() || '',
   folder: parseFolderInput(required('DRIVE_FOLDER')),
   model: process.env.OPENAI_MODEL || 'gpt-6.3-astra',
   title: process.env.GALLERY_TITLE || '우리의 장면들',
@@ -28,6 +28,9 @@ const files = await listImages({ apiKey: config.driveApiKey, folder: config.fold
 if (!files.length) throw new Error('No images were found in the configured Drive folder');
 
 console.log(`Found ${files.length} image(s) in Google Drive.`);
+if (!config.openaiApiKey) {
+  console.log('OPENAI_API_KEY is not set. Using filename-based captions for uncached images.');
+}
 const gallery = [];
 for (let index = 0; index < files.length; index += 1) {
   const file = files[index];
@@ -38,7 +41,7 @@ for (let index = 0; index < files.length; index += 1) {
   let caption = cache.entries[fingerprint];
   if (caption) {
     console.log(`[${index + 1}/${files.length}] Reusing caption: ${file.name}`);
-  } else {
+  } else if (config.openaiApiKey) {
     console.log(`[${index + 1}/${files.length}] Creating caption: ${file.name}`);
     caption = await withRetries(() => captionImage({
       apiKey: config.openaiApiKey,
@@ -49,6 +52,9 @@ for (let index = 0; index < files.length; index += 1) {
     }));
     cache.entries[fingerprint] = caption;
     await writeJson(cacheFile, cache);
+  } else {
+    console.log(`[${index + 1}/${files.length}] Using filename caption: ${file.name}`);
+    caption = captionFromFilename(file.name);
   }
 
   const extension = extensionFor(image.contentType);

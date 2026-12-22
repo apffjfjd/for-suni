@@ -5,12 +5,12 @@
 ## 동작 방식
 
 1. GitHub Actions가 15분마다(또는 수동으로) 지정한 드라이브 폴더를 조회합니다.
-2. 새 사진과 수정된 사진을 OpenAI 비전 모델로 분석합니다.
+2. `OPENAI_API_KEY`가 있으면 새 사진과 수정된 사진을 비전 모델로 분석합니다. 키가 없으면 파일명을 바탕으로 기본 설명을 만듭니다.
 3. 긴 변 1920px로 리사이즈한 사진과 제목·설명·대체 텍스트가 포함된 정적 사이트를 `dist/`에 만듭니다.
 4. GitHub Pages에 배포합니다. 같은 사진의 설명은 Actions 캐시에서 재사용합니다.
 
 > GitHub Pages는 공개 웹사이트입니다. 배포된 사진은 드라이브 공유를 나중에 해제해도 Pages에 남아 있으므로 공개해도 되는 사진만 사용하세요.
-> 설명 생성을 위해 사진 데이터가 OpenAI API로 전송됩니다. 업로드 전에 사진 제공자의 동의와 조직의 개인정보 처리 기준을 확인하세요.
+> `OPENAI_API_KEY`를 설정하면 설명 생성을 위해 사진 데이터가 OpenAI API로 전송됩니다. 업로드 전에 사진 제공자의 동의와 조직의 개인정보 처리 기준을 확인하세요.
 
 ## 1. Google Drive 준비
 
@@ -29,10 +29,10 @@
 
 `Settings → Secrets and variables → Actions → Secrets`
 
-| 이름 | 값 |
-|---|---|
-| `DRIVE_API_KEY` | Google Drive API 키 |
-| `OPENAI_API_KEY` | OpenAI API 키 |
+| 이름 | 필수 | 값 |
+|---|---:|---|
+| `DRIVE_API_KEY` | 예 | Google Drive API 키 |
+| `OPENAI_API_KEY` | 아니요 | 사진을 직접 분석해 설명을 생성할 때 사용하는 OpenAI API 키 |
 
 ### Actions variables
 
@@ -55,15 +55,16 @@ Node.js 22 이상이 필요하며 외부 npm 패키지는 없습니다.
 
 ```bash
 npm test
-DRIVE_API_KEY=... OPENAI_API_KEY=... DRIVE_FOLDER='https://drive.google.com/drive/folders/...' npm run build
+DRIVE_API_KEY=... DRIVE_FOLDER='https://drive.google.com/drive/folders/...' npm run build
 npm run preview
 ```
 
-미리보기 주소는 `http://127.0.0.1:3000`입니다. 로컬 빌드는 실제 API를 호출하고, 새 사진마다 모델 사용 비용이 발생합니다.
+미리보기 주소는 `http://127.0.0.1:3000`입니다. `OPENAI_API_KEY`를 추가하면 사진을 분석하며 새 사진마다 모델 사용 비용이 발생합니다.
 
 ## 보안과 운영 참고
 
-- 두 API 키는 정적 사이트에 포함되지 않고 Actions 실행 중에만 사용됩니다.
+- API 키는 정적 사이트에 포함되지 않고 Actions 실행 중에만 사용됩니다.
+- `OPENAI_API_KEY`가 없으면 기존에 캐시된 AI 설명을 우선 재사용하고, 캐시가 없는 사진은 파일명 기반의 기본 설명을 사용합니다.
 - 프롬프트는 사진에서 보이는 사실만 쓰고 인물의 신원·관계·정확한 장소를 추측하지 않도록 제한합니다.
 - 사진이 수정되면 Drive의 `modifiedTime`이 달라져 설명을 다시 생성합니다.
 - 사진 다운로드는 1920px 리사이즈 이미지, Drive 썸네일, 원본 순서로 폴백합니다.
