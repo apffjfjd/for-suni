@@ -1,3 +1,5 @@
+import { setupBlog } from './blog.js';
+
 const initialAlbums = JSON.parse(document.getElementById('gallery-data').textContent);
 const liveConfig = JSON.parse(document.getElementById('drive-live-config').textContent);
 const root = document.getElementById('gallery');
@@ -7,6 +9,7 @@ const refreshButton = document.getElementById('refreshDrive');
 const generatedById = new Map(initialAlbums.flatMap((album) => album.photos).map((photo) => [photo.id, photo]));
 let albums = initialAlbums;
 let selectedAlbumId = localStorage.getItem('selectedAlbumId') || initialAlbums[0]?.id || '';
+const blog = setupBlog();
 
 function captionFromFilename(filename) {
   const base = String(filename || '')
@@ -60,6 +63,7 @@ function renderAlbums() {
 
   const selected = albums.find((album) => album.id === selectedAlbumId);
   renderPhotos(selected?.photos || [], selected ? `${selected.name} 폴더에 사진을 추가해 주세요.` : undefined);
+  blog.updateAlbums(albums, selectedAlbumId);
 }
 
 function renderPhotos(photos, emptyMessage) {

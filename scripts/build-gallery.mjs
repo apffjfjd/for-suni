@@ -90,8 +90,8 @@ const liveConfig = config.browserDriveApiKey
   ? { apiKey: config.browserDriveApiKey, folder: config.folder }
   : null;
 await Promise.all([
-  fs.copyFile(path.join(root, 'site', 'app.js'), path.join(dist, 'app.js')),
-  fs.copyFile(path.join(root, 'site', 'style.css'), path.join(dist, 'style.css')),
+  ...['app.js', 'blog.js', 'style.css'].map((file) =>
+    fs.copyFile(path.join(root, 'site', file), path.join(dist, file))),
   fs.writeFile(path.join(dist, 'index.html'), renderHtml({ title: config.title, intro: config.intro, albums, liveConfig })),
   fs.writeFile(path.join(dist, '.nojekyll'), ''),
 ]);
