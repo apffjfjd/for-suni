@@ -128,6 +128,8 @@ h1 {
 .empty-state p:last-child { margin: 0; color: var(--muted); line-height: 1.8; }
 
 .photo-card {
+  position: relative;
+  overflow-wrap: anywhere;
   max-width: 76rem;
   margin: 0 auto 16vh;
   opacity: 0;
@@ -169,11 +171,45 @@ h2 {
 }
 
 figcaption p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
   margin: 0;
   color: var(--muted);
   line-height: 1.8;
   word-break: keep-all;
 }
+
+.read-story {
+  margin-top: 1rem;
+  padding: .6rem 0;
+  border: 0;
+  background: none;
+  color: #7d4933;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.read-story::after { content: ''; position: absolute; inset: 0; border-radius: 1.2rem; }
+.read-story:hover { text-decoration: underline; text-underline-offset: .3em; }
+body:has(#reader[open]) { overflow: hidden; }
+#reader {
+  width: min(44rem, 94vw);
+  max-height: 90dvh;
+  padding: 0 clamp(1.25rem, 4vw, 2.5rem) 2rem;
+  border: 0;
+  border-radius: 1.2rem;
+  color: var(--ink);
+  background: var(--card);
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+#reader::backdrop { background: rgba(37, 35, 31, .65); }
+#reader form { position: sticky; top: 0; padding: 1rem 0; background: var(--card); }
+#readerTitle { margin-top: .5rem; }
+#readerBody { white-space: pre-wrap; line-height: 1.9; font-size: 1.1rem; }
+#reader img { height: auto; max-height: none; border-radius: .6rem; }
 
 footer { padding: 3rem 1rem; color: var(--muted); text-align: center; font-size: .85rem; }
 

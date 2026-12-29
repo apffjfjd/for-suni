@@ -25,3 +25,13 @@ test('embeds optional live Drive configuration', () => {
   assert.match(html, /drive-live-config/);
   assert.match(html, /browser-key/);
 });
+
+test('provides a labelled reader with a native return button for gallery entries', () => {
+  const html = renderHtml({ title: '사진첩', intro: '소개', albums: [] });
+  const reader = html.match(/<dialog id="reader"[^>]*>[\s\S]*?<\/dialog>/)?.[0];
+  assert.match(reader, /aria-labelledby="readerTitle"/);
+  assert.match(reader, /<h2 id="readerTitle">/);
+  assert.match(reader, /<p id="readerBody">/);
+  assert.match(reader, /<div id="readerPhoto">/);
+  assert.match(reader, /<form method="dialog"><button[^>]*>← 목록으로<\/button>/);
+});

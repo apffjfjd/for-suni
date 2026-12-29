@@ -1,4 +1,4 @@
-# Google Drive Photo Story
+# 순이의 글비서
 
 구글 드라이브의 공개 폴더에 사진을 넣으면 사진별 한국어 제목·설명을 생성하고, 사진과 설명을 함께 보여 주는 정적 갤러리를 GitHub Pages에 배포합니다.
 
@@ -47,7 +47,7 @@
 |---|---:|---|
 | `FOR_SUNI_DRIVE_FOLDER` | 예 | 드라이브 폴더 공유 링크 또는 폴더 ID |
 | `DRIVE_BROWSER_API_KEY` | 권장 | 배포 화면의 `사진 새로고침` 기능에 사용할 브라우저 제한 API 키 |
-| `GALLERY_TITLE` | 아니요 | 사이트 제목 (기본 `우리의 장면들`) |
+| `GALLERY_TITLE` | 아니요 | 사이트 제목 (기본 `순이의 글비서`) |
 | `GALLERY_INTRO` | 아니요 | 첫 화면 소개 문구 |
 | `OPENAI_MODEL` | 아니요 | 비전 모델 (기본 `gpt-6.3-astra`) |
 

@@ -3,6 +3,7 @@ import { setupBlog } from './blog.js';
 const initialAlbums = JSON.parse(document.getElementById('gallery-data').textContent);
 const liveConfig = JSON.parse(document.getElementById('drive-live-config').textContent);
 const root = document.getElementById('gallery');
+const reader = document.getElementById('reader');
 const tabs = document.getElementById('albumTabs');
 const count = document.querySelector('.count');
 const refreshButton = document.getElementById('refreshDrive');
@@ -66,6 +67,28 @@ function renderAlbums() {
   blog.updateAlbums(albums, selectedAlbumId);
 }
 
+function galleryImage(photo, loading) {
+  const image = document.createElement('img');
+  image.alt = photo.alt;
+  image.loading = loading;
+  image.decoding = 'async';
+  const fallbacks = [...(photo.fallbacks || [])];
+  image.addEventListener('error', () => {
+    const next = fallbacks.shift();
+    if (next) image.src = next;
+  });
+  image.src = photo.src;
+  return image;
+}
+
+function openReader(photo) {
+  document.getElementById('readerTitle').textContent = photo.title;
+  document.getElementById('readerBody').textContent = photo.description;
+  document.getElementById('readerPhoto').replaceChildren(galleryImage(photo, 'eager'));
+  reader.showModal();
+  reader.scrollTop = 0;
+}
+
 function renderPhotos(photos, emptyMessage) {
   root.replaceChildren();
   if (!photos.length) {
@@ -76,16 +99,7 @@ function renderPhotos(photos, emptyMessage) {
     const article = document.createElement('article');
     article.className = 'photo-card';
     const figure = document.createElement('figure');
-    const image = document.createElement('img');
-    image.src = photo.src;
-    image.alt = photo.alt;
-    image.loading = index < 2 ? 'eager' : 'lazy';
-    image.decoding = 'async';
-    const fallbacks = [...(photo.fallbacks || [])];
-    image.addEventListener('error', () => {
-      const next = fallbacks.shift();
-      if (next) image.src = next;
-    });
+    const image = galleryImage(photo, index < 2 ? 'eager' : 'lazy');
     const caption = document.createElement('figcaption');
     const number = document.createElement('span');
     number.className = 'number';
@@ -94,7 +108,14 @@ function renderPhotos(photos, emptyMessage) {
     title.textContent = photo.title;
     const description = document.createElement('p');
     description.textContent = photo.description;
-    caption.append(number, title, description);
+    const read = document.createElement('button');
+    read.type = 'button';
+    read.className = 'read-story';
+    read.textContent = '본문 보기 →';
+    read.setAttribute('aria-label', `${photo.title} 본문 보기`);
+    read.setAttribute('aria-haspopup', 'dialog');
+    read.addEventListener('click', () => openReader(photo));
+    caption.append(number, title, description, read);
     figure.append(image, caption);
     article.append(figure);
     root.append(article);

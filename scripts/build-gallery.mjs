@@ -16,8 +16,8 @@ const config = {
   openaiApiKey: process.env.OPENAI_API_KEY?.trim() || '',
   folder: parseFolderInput(required('FOR_SUNI_DRIVE_FOLDER')),
   model: process.env.OPENAI_MODEL || 'gpt-6.3-astra',
-  title: process.env.GALLERY_TITLE || '우리의 장면들',
-  intro: process.env.GALLERY_INTRO || '사진 속에 머문 순간을 한 장씩 천천히 만나보세요.',
+  title: process.env.GALLERY_TITLE || '순이의 글비서',
+  intro: process.env.GALLERY_INTRO || '사진을 고르고 이야기를 더해 네이버 블로그에 올릴 글을 완성하세요.',
 };
 
 if (!config.folder) throw new Error('FOR_SUNI_DRIVE_FOLDER must be a Google Drive folder ID or shared-folder URL');
