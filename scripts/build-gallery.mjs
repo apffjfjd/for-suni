@@ -8,6 +8,7 @@ import { renderHtml } from '../lib/site.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
 const assets = path.join(dist, 'assets');
+const version = process.env.GITHUB_SHA || '';
 const cacheFile = path.join(root, '.cache', 'captions.json');
 
 const config = {
@@ -89,10 +90,13 @@ for (const source of sources) {
 const liveConfig = config.browserDriveApiKey
   ? { apiKey: config.browserDriveApiKey, folder: config.folder }
   : null;
+// Keep root files for cached HTML. Relative module imports share the version directory.
+const clientDirs = version ? [dist, path.join(dist, version)] : [dist];
+await Promise.all(clientDirs.map((dir) => fs.mkdir(dir, { recursive: true })));
 await Promise.all([
-  ...['app.js', 'blog.js', 'style.css'].map((file) =>
-    fs.copyFile(path.join(root, 'site', file), path.join(dist, file))),
-  fs.writeFile(path.join(dist, 'index.html'), renderHtml({ title: config.title, intro: config.intro, albums, liveConfig })),
+  ...clientDirs.flatMap((dir) => ['app.js', 'blog.js', 'style.css'].map((file) =>
+    fs.copyFile(path.join(root, 'site', file), path.join(dir, file)))),
+  fs.writeFile(path.join(dist, 'index.html'), renderHtml({ title: config.title, intro: config.intro, albums, liveConfig, version })),
   fs.writeFile(path.join(dist, '.nojekyll'), ''),
 ]);
 console.log(`Built dist/ with ${fileCount} photo(s) in ${albums.length} album(s).`);

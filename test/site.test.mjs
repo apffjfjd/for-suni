@@ -35,3 +35,10 @@ test('provides a labelled reader with a native return button for gallery entries
   assert.match(reader, /<div id="readerPhoto">/);
   assert.match(reader, /<form method="dialog"><button[^>]*>← 목록으로<\/button>/);
 });
+
+test('loads the stylesheet and module graph from the same release directory', () => {
+  const html = renderHtml({ title: 'Feed', intro: '', version: 'abc123' });
+  assert.ok(html.includes('href="./abc123/style.css"'));
+  assert.ok(html.includes('src="./abc123/app.js"'));
+  assert.ok(renderHtml({}).includes('src="./app.js"'));
+});
