@@ -161,7 +161,6 @@ export function setupBlog() {
     albumSelect.replaceChildren(...albums.map(({ id, name }) => new Option(name, id)));
     albumSelect.value = albums.some(({ id }) => id === previous && !panel.hidden)
       ? previous : galleryAlbum;
-    get('albumTabs').hidden = !panel.hidden || albums.length === 0;
     renderPhotos();
   }
 
@@ -170,7 +169,6 @@ export function setupBlog() {
     if (panel.hidden === !isBlog) return;
     panel.hidden = !isBlog;
     document.querySelector('.hero').hidden = isBlog;
-    get('albumTabs').hidden = isBlog || albums.length === 0;
     get('gallery').hidden = isBlog;
     if (isBlog) get('blogHeading').focus();
   }
