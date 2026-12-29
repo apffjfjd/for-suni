@@ -77,7 +77,7 @@ h1 {
   display: flex;
   gap: .6rem;
   max-width: 76rem;
-  margin: 0 auto 4rem;
+  margin: 0 auto 1rem;
   padding: 1rem max(1.25rem, 5vw);
   overflow-x: auto;
   background: rgba(244, 240, 232, .9);
@@ -96,7 +96,7 @@ h1 {
   cursor: pointer;
 }
 
-.album-tab[aria-selected="true"] {
+.album-tab[aria-pressed="true"] {
   color: #fff;
   background: var(--accent);
   border-color: var(--accent);
@@ -127,27 +127,57 @@ h1 {
 
 .empty-state p:last-child { margin: 0; color: var(--muted); line-height: 1.8; }
 
-.photo-card {
-  position: relative;
-  overflow-wrap: anywhere;
-  max-width: 76rem;
-  margin: 0 auto 16vh;
-  opacity: 0;
-  transform: translateY(2rem);
-  transition: opacity .8s ease, transform .8s ease;
-}
-
-.photo-card.visible { opacity: 1; transform: none; }
-
-figure {
-  display: grid;
-  grid-template-columns: minmax(0, 1.8fr) minmax(16rem, .8fr);
-  margin: 0;
-  overflow: hidden;
+.album {
+  max-width: 70rem;
+  margin: auto;
+  padding: clamp(1rem, 3vw, 2.5rem);
   background: var(--card);
   border-radius: 1.2rem;
   box-shadow: 0 1.5rem 5rem rgba(50, 40, 28, .11);
 }
+
+#albumTitle {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .75rem;
+  overflow-wrap: anywhere;
+  margin: 0 0 1.25rem;
+}
+
+#albumTitle span { color: var(--accent); font: 600 .95rem SUIT, sans-serif; }
+.album-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem .85rem;
+}
+
+.album-grid button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.album-grid img {
+  aspect-ratio: 4 / 3;
+  height: auto;
+  object-fit: cover;
+  border-radius: .6rem;
+}
+
+.album-grid span {
+  display: block;
+  margin-top: .55rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.album-grid button:hover span { color: var(--accent); text-decoration: underline; }
 
 img {
   width: 100%;
@@ -155,11 +185,6 @@ img {
   display: block;
   object-fit: contain;
   background: #e9e3da;
-}
-
-figcaption {
-  align-self: center;
-  padding: clamp(2rem, 5vw, 4.5rem);
 }
 
 h2 {
@@ -170,29 +195,6 @@ h2 {
   word-break: keep-all;
 }
 
-figcaption p {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
-  margin: 0;
-  color: var(--muted);
-  line-height: 1.8;
-  word-break: keep-all;
-}
-
-.read-story {
-  margin-top: 1rem;
-  padding: .6rem 0;
-  border: 0;
-  background: none;
-  color: #7d4933;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-.read-story::after { content: ''; position: absolute; inset: 0; border-radius: 1.2rem; }
-.read-story:hover { text-decoration: underline; text-underline-offset: .3em; }
 body:has(#reader[open]) { overflow: hidden; }
 #reader {
   width: min(44rem, 94vw);
@@ -291,10 +293,8 @@ footer { padding: 3rem 1rem; color: var(--muted); text-align: center; font-size:
 @media (max-width: 760px) {
   .hero { min-height: 62vh; }
   .gallery { padding-inline: 1rem; }
-  figure { grid-template-columns: 1fr; }
+  .album-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem .6rem; }
   img { height: auto; max-height: 70vh; }
-  figcaption { padding: 2rem; }
-  .photo-card { margin-bottom: 10vh; }
   .album-tabs { margin-bottom: 2rem; padding-inline: 1rem; }
 }
 

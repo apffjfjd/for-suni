@@ -45,15 +45,13 @@ function renderAlbums() {
   if (!albums.some((album) => album.id === selectedAlbumId)) selectedAlbumId = albums[0]?.id || '';
 
   tabs.replaceChildren();
-  tabs.hidden = albums.length < 2;
   albums.forEach((album) => {
     const button = document.createElement('button');
     const selected = album.id === selectedAlbumId;
     button.type = 'button';
     button.className = 'album-tab';
-    button.setAttribute('role', 'tab');
-    button.setAttribute('aria-selected', String(selected));
-    button.textContent = `${album.name} ${album.photos.length}`;
+    button.setAttribute('aria-pressed', String(selected));
+    button.textContent = `${album.name} · ${album.photos.length}장`;
     button.addEventListener('click', () => {
       selectedAlbumId = album.id;
       localStorage.setItem('selectedAlbumId', selectedAlbumId);
@@ -63,7 +61,7 @@ function renderAlbums() {
   });
 
   const selected = albums.find((album) => album.id === selectedAlbumId);
-  renderPhotos(selected?.photos || [], selected ? `${selected.name} 폴더에 사진을 추가해 주세요.` : undefined);
+  renderAlbum(selected);
   blog.updateAlbums(albums, selectedAlbumId);
 }
 
@@ -89,38 +87,42 @@ function openReader(photo) {
   reader.scrollTop = 0;
 }
 
-function renderPhotos(photos, emptyMessage) {
+function renderAlbum(album) {
   root.replaceChildren();
-  if (!photos.length) {
-    root.append(emptyState(emptyMessage));
+  if (!album) {
+    root.append(emptyState());
     return;
   }
-  photos.forEach((photo, index) => {
-    const article = document.createElement('article');
-    article.className = 'photo-card';
-    const figure = document.createElement('figure');
-    const image = galleryImage(photo, index < 2 ? 'eager' : 'lazy');
-    const caption = document.createElement('figcaption');
-    const number = document.createElement('span');
-    number.className = 'number';
-    number.textContent = String(index + 1).padStart(2, '0');
-    const title = document.createElement('h2');
-    title.textContent = photo.title;
-    const description = document.createElement('p');
-    description.textContent = photo.description;
-    const read = document.createElement('button');
-    read.type = 'button';
-    read.className = 'read-story';
-    read.textContent = '본문 보기 →';
-    read.setAttribute('aria-label', `${photo.title} 본문 보기`);
-    read.setAttribute('aria-haspopup', 'dialog');
-    read.addEventListener('click', () => openReader(photo));
-    caption.append(number, title, description, read);
-    figure.append(image, caption);
-    article.append(figure);
-    root.append(article);
-    requestAnimationFrame(() => article.classList.add('visible'));
+  const section = document.createElement('article');
+  section.className = 'album';
+  section.setAttribute('aria-labelledby', 'albumTitle');
+  const heading = document.createElement('h2');
+  heading.id = 'albumTitle';
+  heading.textContent = album.name;
+  const size = document.createElement('span');
+  size.textContent = `사진 ${album.photos.length}장`;
+  heading.append(size);
+  section.append(heading);
+  root.append(section);
+
+  if (!album.photos.length) {
+    section.append(emptyState(`${album.name} 폴더에 사진을 추가해 주세요.`));
+    return;
+  }
+  const grid = document.createElement('div');
+  grid.className = 'album-grid';
+  album.photos.forEach((photo, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.setAttribute('aria-label', `${index + 1}번째 사진 · ${photo.title} 본문 보기`);
+    button.addEventListener('click', () => openReader(photo));
+    const caption = document.createElement('span');
+    caption.textContent = photo.title;
+    button.append(galleryImage(photo, index < 3 ? 'eager' : 'lazy'), caption);
+    grid.append(button);
   });
+  section.append(grid);
 }
 
 function toLivePhoto(file) {
