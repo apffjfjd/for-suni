@@ -102,7 +102,9 @@ h1 {
   box-shadow: 0 .6rem 2rem rgba(50, 40, 28, .08);
 }
 
-.album h2 { margin: 0; font-size: clamp(1.4rem, 4vw, 1.9rem); }
+.album header, #reader form { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+.album header { padding-right: 1rem; }
+.album h2 { flex: 1; min-width: 0; margin: 0; font-size: clamp(1.4rem, 4vw, 1.9rem); }
 .album button { border: 0; background: transparent; color: inherit; cursor: pointer; }
 .album h2 button {
   display: flex;
@@ -110,7 +112,7 @@ h1 {
   justify-content: space-between;
   gap: 1rem;
   width: 100%;
-  padding: 1.2rem 1.5rem;
+  padding: 1.2rem .5rem 1.2rem 1.25rem;
   font: inherit;
   font-weight: 700;
   text-align: left;
@@ -123,6 +125,20 @@ h1 {
   font: 600 .85rem SUIT, sans-serif;
 }
 .album h2 button:hover { color: var(--accent); }
+button.copy-album {
+  padding: .75rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: #7d4933;
+  color: white;
+  font: 600 .88rem SUIT, sans-serif;
+  cursor: pointer;
+}
+.copy-album:hover:not(:disabled) { background: #603622; }
+.copy-album:disabled { opacity: .55; cursor: default; }
+@media (max-width: 480px) {
+  .album h2 button { flex-direction: column; align-items: flex-start; gap: .35rem; padding-block: .85rem; }
+}
 .carousel { position: relative; overflow: hidden; border-radius: 0 0 1.2rem 1.2rem; }
 .carousel img { height: auto; aspect-ratio: 4 / 3; object-fit: contain; }
 .carousel span, .carousel button::before {

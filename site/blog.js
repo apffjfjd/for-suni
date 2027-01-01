@@ -28,6 +28,63 @@ export function formatBlogPost({ title, body, selected, baseUrl }) {
   };
 }
 
+export function formatAlbumPost(album, baseUrl) {
+  return formatBlogPost({
+    title: album.name,
+    body: '',
+    selected: album.photos.map(photo => ({ photo, caption: photo.description || '' })),
+    baseUrl,
+  });
+}
+
+export async function copyPost(post) {
+  // Embedded browsers can defer the asynchronous clipboard permission prompt.
+  // Write through the user-initiated copy event when the browser supports it.
+  let wroteFormats = false;
+  const writeFormats = (event) => {
+    if (!event.clipboardData) return;
+    event.clipboardData.setData('text/html', post.html);
+    event.clipboardData.setData('text/plain', post.text);
+    event.preventDefault();
+    wroteFormats = true;
+  };
+  document.addEventListener('copy', writeFormats);
+  try {
+    document.execCommand?.('copy');
+  } finally {
+    document.removeEventListener('copy', writeFormats);
+  }
+  if (!wroteFormats) {
+    await navigator.clipboard.write([new ClipboardItem({
+      'text/html': new Blob([post.html], { type: 'text/html' }),
+      'text/plain': new Blob([post.text], { type: 'text/plain' }),
+    })]);
+  }
+}
+
+export function albumCopyButton(album) {
+  const label = '전체 글 복사';
+  let reset;
+  const button = action(label, async () => {
+    clearTimeout(reset);
+    button.disabled = true;
+    try {
+      await copyPost(formatAlbumPost(album, document.baseURI));
+      button.textContent = '복사 완료';
+    } catch {
+      button.textContent = '복사 실패';
+    } finally {
+      button.disabled = false;
+      reset = setTimeout(() => { button.textContent = label; }, 2500);
+    }
+  });
+  button.className = 'copy-album';
+  button.setAttribute('aria-live', 'polite');
+  button.disabled = !album.photos.length;
+  button.title = button.disabled ? '복사할 사진이 없습니다' : album.name + ' · 사진과 설명 모두 복사';
+  return button;
+}
+
 function photoImage(photo) {
   const image = document.createElement('img');
   const sources = [photo.src, ...(photo.fallbacks || [])];
@@ -180,28 +237,7 @@ export function setupBlog() {
   body.addEventListener('input', updatePreview);
   copyAll.addEventListener('click', async () => {
     try {
-      // Embedded browsers can defer the asynchronous clipboard permission prompt.
-      // Write through the user-initiated copy event when the browser supports it.
-      let wroteFormats = false;
-      const writeFormats = (event) => {
-        if (!event.clipboardData) return;
-        event.clipboardData.setData('text/html', post.html);
-        event.clipboardData.setData('text/plain', post.text);
-        event.preventDefault();
-        wroteFormats = true;
-      };
-      document.addEventListener('copy', writeFormats);
-      try {
-        document.execCommand('copy');
-      } finally {
-        document.removeEventListener('copy', writeFormats);
-      }
-      if (!wroteFormats) {
-        await navigator.clipboard.write([new ClipboardItem({
-          'text/html': new Blob([post.html], { type: 'text/html' }),
-          'text/plain': new Blob([post.text], { type: 'text/plain' }),
-        })]);
-      }
+      await copyPost(post);
       status.textContent = '전체 글을 복사했습니다. 네이버 글쓰기 본문에 붙여넣으세요.';
     } catch {
       status.textContent = '서식 있는 글을 복사할 수 없습니다. 브라우저의 클립보드 지원 및 권한을 확인해 주세요.';

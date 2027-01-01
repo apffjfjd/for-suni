@@ -1,4 +1,4 @@
-import { setupBlog } from './blog.js';
+import { albumCopyButton, setupBlog } from './blog.js';
 
 const initialAlbums = JSON.parse(document.getElementById('gallery-data').textContent);
 const liveConfig = JSON.parse(document.getElementById('drive-live-config').textContent);
@@ -85,6 +85,9 @@ function openReader(album) {
     content.append(galleryImage(photo, index ? 'lazy' : 'eager'), title, description);
   });
   if (!album.photos.length) content.append(galleryImage(placeholder, 'eager'));
+  const toolbar = reader.querySelector('form');
+  toolbar.querySelector('.copy-album')?.remove();
+  toolbar.append(albumCopyButton(album));
   reader.showModal();
   reader.scrollTop = 0;
 }
@@ -123,7 +126,9 @@ function feedEntry(album, index) {
     }
   }
   show(0);
-  article.append(heading, frame);
+  const header = document.createElement('header');
+  header.append(heading, albumCopyButton(album));
+  article.append(header, frame);
   return article;
 }
 
